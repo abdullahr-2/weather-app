@@ -2,14 +2,19 @@ package ca.abdullahr2.weather_api.service;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import org.springframework.stereotype.Service;
 
+import ca.abdullahr2.weather_api.client.NominatimClient;
 import ca.abdullahr2.weather_api.client.OpenMeteoClient;
 import ca.abdullahr2.weather_api.dto.ForecastResponse;
 import ca.abdullahr2.weather_api.dto.GeocodingResponse;
+import ca.abdullahr2.weather_api.dto.NominatimResult;
 import ca.abdullahr2.weather_api.dto.WeatherResponse;
 import ca.abdullahr2.weather_api.exception.LocationNotFoundException;
 import lombok.RequiredArgsConstructor;
@@ -23,6 +28,7 @@ public class WeatherService {
             Pattern.compile("^\\s*(-?\\d+(?:\\.\\d+)?)\\s*,\\s*(-?\\d+(?:\\.\\d+)?)\\s*$");
 
     private final OpenMeteoClient client;
+    private final NominatimClient nominatim;
 
     public WeatherResponse getWeather(String query) {
         WeatherResponse.Location location = resolveLocation(query.trim());
@@ -44,16 +50,54 @@ public class WeatherService {
                     String.format("%.4f, %.4f", lat, lon), null, null, lat, lon);
         }
 
-        // 2. A place name. Open-Meteo's geocoder doesn't understand "City, Country",
-        //    so if the full text fails, retry with just the part before the first comma.
-        GeocodingResponse.Result result = client.geocode(query)
-                .or(() -> query.contains(",")
-                        ? client.geocode(query.substring(0, query.indexOf(',')).trim())
-                        : java.util.Optional.empty())
-                .orElseThrow(() -> new LocationNotFoundException(query));
+        // 2. Open-Meteo's geocoder: fast and unlimited, good for city names and US zips.
+        Optional<WeatherResponse.Location> found = client.geocode(query).map(this::fromOpenMeteo);
 
-        return new WeatherResponse.Location(result.name(), result.admin1(), result.country(),
-                result.latitude(), result.longitude());
+        // 3. Nominatim (OpenStreetMap): landmarks, Canadian/UK postal codes, "City, Country".
+        if (found.isEmpty()) {
+            found = nominatim.search(query).map(this::fromNominatim);
+        }
+
+        // 4. Last resort: Open-Meteo with just the part before the first comma.
+        if (found.isEmpty() && query.contains(",")) {
+            found = client.geocode(query.substring(0, query.indexOf(',')).trim()).map(this::fromOpenMeteo);
+        }
+
+        return found.orElseThrow(() -> new LocationNotFoundException(query));
+    }
+
+    private WeatherResponse.Location fromOpenMeteo(GeocodingResponse.Result r) {
+        return new WeatherResponse.Location(r.name(), r.admin1(), r.country(), r.latitude(), r.longitude());
+    }
+
+    private WeatherResponse.Location fromNominatim(NominatimResult r) {
+        NominatimResult.Address a = r.address();
+        String locality = a == null ? null
+                : firstNonBlank(a.city(), a.town(), a.village(), a.hamlet(), a.municipality(), a.county());
+
+        // Landmarks have a name ("Eiffel Tower"); postal codes usually don't, so fall back
+        // to the postcode, then the locality, then the first part of the full address.
+        String name = firstNonBlank(r.name(),
+                a == null ? null : a.postcode(),
+                locality,
+                r.displayName() == null ? null : r.displayName().split(",")[0]);
+
+        // Region = "Toronto, Ontario" (locality is skipped if it's already the name).
+        String state = a == null ? null : a.state();
+        String region = Stream.of(locality, state)
+                .filter(s -> s != null && !s.isBlank() && !s.equals(name))
+                .distinct()
+                .collect(Collectors.joining(", "));
+
+        return new WeatherResponse.Location(name, region.isEmpty() ? null : region,
+                a == null ? null : a.country(), r.latitude(), r.longitude());
+    }
+
+    private static String firstNonBlank(String... values) {
+        for (String v : values) {
+            if (v != null && !v.isBlank()) return v;
+        }
+        return null;
     }
 
     private WeatherResponse.Current mapCurrent(ForecastResponse.Current c) {

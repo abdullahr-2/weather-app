@@ -49,6 +49,18 @@ export default function App() {
             Search for a city, postal code, or coordinates to see the weather.
           </p>
         )}
+
+        <footer className="mt-4 border-t border-slate-200 pt-4 text-center text-xs text-slate-500">
+          Weather data by{' '}
+          <a href="https://open-meteo.com/" className="underline hover:text-slate-700" target="_blank" rel="noreferrer">
+            Open-Meteo
+          </a>
+          . Location search uses data ©{' '}
+          <a href="https://www.openstreetmap.org/copyright" className="underline hover:text-slate-700" target="_blank" rel="noreferrer">
+            OpenStreetMap contributors
+          </a>
+          .
+        </footer>
       </main>
     </div>
   );
