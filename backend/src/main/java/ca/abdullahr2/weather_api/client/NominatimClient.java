@@ -63,14 +63,7 @@ public class NominatimClient {
      * or Nominatim couldn't be reached (it's a fallback, so its failure isn't fatal).
      */
     public Optional<NominatimResult> search(String query) {
-        if (!enabled) return Optional.empty();
-
-        String key = query.trim().toLowerCase();
-        Optional<NominatimResult> cached = cache.get(key);
-        if (cached != null) return cached;
-
-        try {
-            throttle();
+        return cachedLookup("search:" + query.trim().toLowerCase(), () -> {
             List<NominatimResult> results = http.get()
                     .uri(u -> u.path("/search")
                             .queryParam("q", query)
@@ -81,17 +74,60 @@ public class NominatimClient {
                             .build())
                     .retrieve()
                     .body(new ParameterizedTypeReference<List<NominatimResult>>() {});
-            Optional<NominatimResult> result = (results == null || results.isEmpty())
-                    ? Optional.empty() : Optional.of(results.get(0));
+            return (results == null || results.isEmpty()) ? Optional.empty() : Optional.of(results.get(0));
+        });
+    }
+
+    /**
+     * Coordinates → nearest city/town ("Use my location" shows "Toronto" instead of numbers).
+     * Coordinates are rounded to 2 decimals (~1 km) before being sent: a city name doesn't
+     * need more precision, it shares less of the user's exact position, and nearby
+     * requests share one cache entry.
+     */
+    public Optional<NominatimResult> reverse(double lat, double lon) {
+        String rLat = String.format(java.util.Locale.ROOT, "%.2f", lat);
+        String rLon = String.format(java.util.Locale.ROOT, "%.2f", lon);
+        return cachedLookup("reverse:" + rLat + "," + rLon, () -> {
+            NominatimResult r = http.get()
+                    .uri(u -> u.path("/reverse")
+                            .queryParam("lat", rLat)
+                            .queryParam("lon", rLon)
+                            .queryParam("format", "jsonv2")
+                            .queryParam("zoom", 10) // 10 = city level
+                            .queryParam("addressdetails", 1)
+                            .queryParam("accept-language", "en")
+                            .build())
+                    .retrieve()
+                    .body(NominatimResult.class);
+            // In the middle of the ocean Nominatim returns {"error": "Unable to geocode"}.
+            return (r == null || r.lat() == null) ? Optional.empty() : Optional.of(r);
+        });
+    }
+
+    /** Shared logic: on/off switch, cache, rate limit, and "failure = not found". */
+    private Optional<NominatimResult> cachedLookup(String key, Lookup lookup) {
+        if (!enabled) return Optional.empty();
+
+        Optional<NominatimResult> cached = cache.get(key);
+        if (cached != null) return cached;
+
+        try {
+            throttle();
+            Optional<NominatimResult> result = lookup.fetch();
             cache.put(key, result);
             return result;
         } catch (RestClientException e) {
-            log.warn("Nominatim lookup failed for '{}': {}", query, e.getMessage());
+            log.warn("Nominatim lookup failed for '{}': {}", key, e.getMessage());
             return Optional.empty(); // not cached, so a later retry can succeed
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             return Optional.empty();
         }
+    }
+
+    @FunctionalInterface
+    private interface Lookup {
+        Optional<NominatimResult> fetch();
     }
 
     /** Blocks so that requests from all users together stay under 1 per second. */

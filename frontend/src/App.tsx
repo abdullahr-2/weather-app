@@ -5,22 +5,40 @@ import ErrorBanner from './components/ErrorBanner';
 import ForecastGrid from './components/ForecastGrid';
 import SearchBar from './components/SearchBar';
 import type { WeatherResponse } from './types/weather';
+import { getCurrentPosition } from './utils/geolocation';
 
 export default function App() {
   const [weather, setWeather] = useState<WeatherResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(false);
+  // null = idle; otherwise the message to show while we wait.
+  const [loadingMessage, setLoadingMessage] = useState<string | null>(null);
+  const loading = loadingMessage !== null;
 
-  async function handleSearch(q: string) {
-    setLoading(true);
+  /** Shared wrapper: shows a loading message, clears old errors, and catches new ones. */
+  async function run(task: () => Promise<WeatherResponse>) {
     setError(null);
     try {
-      setWeather(await fetchWeather(q));
+      setWeather(await task());
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Something went wrong.');
     } finally {
-      setLoading(false);
+      setLoadingMessage(null);
     }
+  }
+
+  function handleSearch(q: string) {
+    setLoadingMessage('Loading weather…');
+    run(() => fetchWeather(q));
+  }
+
+  function handleUseLocation() {
+    setLoadingMessage('Finding your location…');
+    run(async () => {
+      const { latitude, longitude } = await getCurrentPosition();
+      setLoadingMessage('Loading weather…');
+      // The backend already accepts "lat,lon"; 4 decimals is ~11 m, plenty for weather.
+      return fetchWeather(`${latitude.toFixed(4)},${longitude.toFixed(4)}`);
+    });
   }
 
   return (
@@ -31,11 +49,11 @@ export default function App() {
           <p className="text-slate-600">by Abdullah</p>
         </header>
 
-        <SearchBar onSearch={handleSearch} loading={loading} />
+        <SearchBar onSearch={handleSearch} onUseLocation={handleUseLocation} loading={loading} />
 
         {error && <ErrorBanner message={error} onDismiss={() => setError(null)} />}
 
-        {loading && <p className="text-slate-600" aria-live="polite">Loading weather…</p>}
+        {loading && <p className="text-slate-600" aria-live="polite">{loadingMessage}</p>}
 
         {weather && !loading && (
           <>
@@ -46,7 +64,7 @@ export default function App() {
 
         {!weather && !loading && !error && (
           <p className="text-center text-slate-500">
-            Search for a city, postal code, or coordinates to see the weather.
+            Search for a city, postal code, landmark, or coordinates, or use your current location.
           </p>
         )}
 

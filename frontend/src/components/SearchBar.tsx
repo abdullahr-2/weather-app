@@ -2,10 +2,11 @@ import { useState, type FormEvent } from 'react';
 
 interface Props {
   onSearch: (query: string) => void;
+  onUseLocation: () => void;
   loading: boolean;
 }
 
-export default function SearchBar({ onSearch, loading }: Props) {
+export default function SearchBar({ onSearch, onUseLocation, loading }: Props) {
   const [query, setQuery] = useState('');
 
   // A <form> means pressing Enter submits too, not just clicking the button.
@@ -34,6 +35,15 @@ export default function SearchBar({ onSearch, loading }: Props) {
         className="rounded-xl bg-sky-600 px-6 py-3 font-semibold text-white shadow-sm transition hover:bg-sky-700 disabled:cursor-not-allowed disabled:opacity-50"
       >
         {loading ? 'Searching…' : 'Search'}
+      </button>
+      {/* type="button" so clicking it doesn't submit the form. */}
+      <button
+        type="button"
+        onClick={onUseLocation}
+        disabled={loading}
+        className="rounded-xl border border-sky-600 bg-white px-4 py-3 font-semibold text-sky-700 shadow-sm transition hover:bg-sky-50 disabled:cursor-not-allowed disabled:opacity-50"
+      >
+        <span aria-hidden="true">📍 </span>Use my location
       </button>
     </form>
   );

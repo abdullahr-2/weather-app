@@ -2,6 +2,7 @@ package ca.abdullahr2.weather_api.service;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -46,8 +47,13 @@ public class WeatherService {
             if (lat < -90 || lat > 90 || lon < -180 || lon > 180) {
                 throw new LocationNotFoundException(query);
             }
-            return new WeatherResponse.Location(
-                    String.format("%.4f, %.4f", lat, lon), null, null, lat, lon);
+            // Try to name the place ("Toronto"), but keep the user's exact coordinates for the
+            // weather. If reverse geocoding finds nothing (e.g. at sea), show the numbers.
+            return nominatim.reverse(lat, lon)
+                    .map(this::fromNominatim)
+                    .map(l -> new WeatherResponse.Location(l.name(), l.region(), l.country(), lat, lon))
+                    .orElse(new WeatherResponse.Location(
+                            String.format(Locale.ROOT, "%.4f, %.4f", lat, lon), null, null, lat, lon));
         }
 
         // 2. Open-Meteo's geocoder: fast and unlimited, good for city names and US zips.
