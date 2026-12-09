@@ -12,3 +12,9 @@ frontend/dist/
 *.local
 .idea/
 .vscode/
+
+# Documents
+docs/
+
+# Claude Code context
+CLAUDE.md
