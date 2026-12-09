@@ -1,5 +1,6 @@
 import type { DailyForecast } from '../types/weather';
-import { formatDate, getWeatherIcon, weekday } from '../utils/weatherIcons';
+import { formatDate, weekday } from '../utils/dates';
+import { getWeatherIcon } from '../utils/weatherIcons';
 
 interface Props {
   days: DailyForecast[];

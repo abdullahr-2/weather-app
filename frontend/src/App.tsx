@@ -1,72 +1,54 @@
 import { useState } from 'react';
-import { fetchWeather } from './api/weather';
-import CurrentWeatherCard from './components/CurrentWeatherCard';
-import ErrorBanner from './components/ErrorBanner';
-import ForecastGrid from './components/ForecastGrid';
-import SearchBar from './components/SearchBar';
-import type { WeatherResponse } from './types/weather';
-import { getCurrentPosition } from './utils/geolocation';
+import { useHashRoute, type Route } from './hooks/useHashRoute';
+import HistoryPage from './pages/HistoryPage';
+import WeatherPage from './pages/WeatherPage';
+
+const TABS: { route: Route; label: string }[] = [
+  { route: 'weather', label: 'Weather' },
+  { route: 'history', label: 'Date ranges & history' },
+];
 
 export default function App() {
-  const [weather, setWeather] = useState<WeatherResponse | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  // null = idle; otherwise the message to show while we wait.
-  const [loadingMessage, setLoadingMessage] = useState<string | null>(null);
-  const loading = loadingMessage !== null;
+  const [route, navigate] = useHashRoute();
+  const [prefill, setPrefill] = useState<{ location: string; key: number } | null>(null);
 
-  /** Shared wrapper: shows a loading message, clears old errors, and catches new ones. */
-  async function run(task: () => Promise<WeatherResponse>) {
-    setError(null);
-    try {
-      setWeather(await task());
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Something went wrong.');
-    } finally {
-      setLoadingMessage(null);
-    }
-  }
-
-  function handleSearch(q: string) {
-    setLoadingMessage('Loading weather…');
-    run(() => fetchWeather(q));
-  }
-
-  function handleUseLocation() {
-    setLoadingMessage('Finding your location…');
-    run(async () => {
-      const { latitude, longitude } = await getCurrentPosition();
-      setLoadingMessage('Loading weather…');
-      // The backend already accepts "lat,lon"; 4 decimals is ~11 m, plenty for weather.
-      return fetchWeather(`${latitude.toFixed(4)},${longitude.toFixed(4)}`);
-    });
+  function handleSaveRange(location: string) {
+    setPrefill({ location, key: Date.now() }); // new key → the form picks up the new location
+    navigate('history');
   }
 
   return (
     <div className="min-h-screen bg-slate-100">
       <main className="mx-auto flex max-w-5xl flex-col gap-6 p-4 sm:p-6">
-        <header>
-          <h1 className="text-3xl font-bold text-slate-900">Weather App</h1>
-          <p className="text-slate-600">by Abdullah</p>
+        <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <h1 className="text-3xl font-bold text-slate-900">Weather App</h1>
+            <p className="text-slate-600">by Abdullah</p>
+          </div>
+          <nav aria-label="Main" className="flex gap-1 rounded-xl bg-slate-200 p-1">
+            {TABS.map((t) => (
+              <a
+                key={t.route}
+                href={t.route === 'history' ? '#/history' : '#/'}
+                aria-current={route === t.route ? 'page' : undefined}
+                className={`flex-1 rounded-lg px-4 py-2 text-center text-sm font-semibold whitespace-nowrap transition sm:flex-none ${
+                  route === t.route ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                {t.label}
+              </a>
+            ))}
+          </nav>
         </header>
 
-        <SearchBar onSearch={handleSearch} onUseLocation={handleUseLocation} loading={loading} />
-
-        {error && <ErrorBanner message={error} onDismiss={() => setError(null)} />}
-
-        {loading && <p className="text-slate-600" aria-live="polite">{loadingMessage}</p>}
-
-        {weather && !loading && (
-          <>
-            <CurrentWeatherCard weather={weather} />
-            <ForecastGrid days={weather.daily} />
-          </>
-        )}
-
-        {!weather && !loading && !error && (
-          <p className="text-center text-slate-500">
-            Search for a city, postal code, landmark, or coordinates, or use your current location.
-          </p>
-        )}
+        {/* Both pages stay mounted (just hidden), so switching tabs keeps your search
+            results and the loaded history instead of starting over. */}
+        <div hidden={route !== 'weather'}>
+          <WeatherPage onSaveRange={handleSaveRange} />
+        </div>
+        <div hidden={route !== 'history'}>
+          <HistoryPage prefill={prefill} />
+        </div>
 
         <footer className="mt-4 border-t border-slate-200 pt-4 text-center text-xs text-slate-500">
           Weather data by{' '}

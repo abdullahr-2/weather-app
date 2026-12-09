@@ -14,13 +14,3 @@ export function getWeatherIcon(code: number, isDay = true): string {
   if (code >= 95) return '⛈️';
   return '🌡️';
 }
-
-/** "2026-12-09" → "Wed". Appending T00:00 parses it as LOCAL midnight, not UTC,
- *  which would otherwise show the previous day in timezones west of UTC. */
-export function weekday(date: string): string {
-  return new Date(`${date}T00:00`).toLocaleDateString(undefined, { weekday: 'short' });
-}
-
-export function formatDate(date: string): string {
-  return new Date(`${date}T00:00`).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
-}
