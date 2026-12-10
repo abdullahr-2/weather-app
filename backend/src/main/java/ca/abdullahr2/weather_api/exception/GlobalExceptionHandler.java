@@ -94,6 +94,14 @@ public class GlobalExceptionHandler {
                 "The weather provider could not be reached. Please try again shortly.");
     }
 
+    // ---------- 503 Service Unavailable ----------
+
+    /** An optional integration (YouTube) is not configured or over quota. */
+    @ExceptionHandler(FeatureUnavailableException.class)
+    public ProblemDetail handleFeatureUnavailable(FeatureUnavailableException ex) {
+        return problem(HttpStatus.SERVICE_UNAVAILABLE, "Feature unavailable", ex.getMessage());
+    }
+
     // ---------- everything else ----------
 
     /**

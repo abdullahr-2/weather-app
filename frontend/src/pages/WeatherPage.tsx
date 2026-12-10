@@ -3,7 +3,9 @@ import { fetchWeather } from '../api/weather';
 import CurrentWeatherCard from '../components/CurrentWeatherCard';
 import ErrorBanner from '../components/ErrorBanner';
 import ForecastGrid from '../components/ForecastGrid';
+import LocationMap from '../components/LocationMap';
 import SearchBar from '../components/SearchBar';
+import VideoList from '../components/VideoList';
 import type { WeatherResponse } from '../types/weather';
 import { getCurrentPosition } from '../utils/geolocation';
 
@@ -63,6 +65,12 @@ export default function WeatherPage({ onSaveRange }: Props) {
         <>
           <CurrentWeatherCard weather={weather} />
           <ForecastGrid days={weather.daily} />
+          <LocationMap location={weather.location} />
+          {/* Videos need a real place name (not raw coordinates out at sea).
+              key: a new place remounts the list, resetting its loading state. */}
+          {weather.location.country && (
+            <VideoList key={videoPlace(weather)} place={videoPlace(weather)} />
+          )}
           <div className="flex flex-col items-start gap-2 rounded-2xl border border-sky-200 bg-sky-50 p-4 sm:flex-row sm:items-center sm:justify-between">
             <p className="text-sm text-sky-900">
               Planning a trip? Look up and save temperatures for specific dates in {weather.location.name}.
@@ -85,4 +93,9 @@ export default function WeatherPage({ onSaveRange }: Props) {
       )}
     </div>
   );
+}
+
+/** "Eiffel Tower, France" — name + country is specific enough for a good video search. */
+function videoPlace(weather: WeatherResponse): string {
+  return [weather.location.name, weather.location.country].filter(Boolean).join(', ');
 }
