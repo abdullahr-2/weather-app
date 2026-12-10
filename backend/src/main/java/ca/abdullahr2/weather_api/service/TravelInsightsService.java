@@ -143,7 +143,9 @@ public class TravelInsightsService {
     static Insight daylight(Double seconds, String sunrise, String sunset) {
         if (seconds == null) return null;
         double hours = seconds / 3600;
-        String duration = (long) hours + "h " + Math.round((hours - (long) hours) * 60) + "m";
+        // Round to whole minutes before splitting, so 8h 59m 45s becomes "9h 0m" and not "8h 60m".
+        long minutes = Math.round(seconds / 60);
+        String duration = minutes / 60 + "h " + minutes % 60 + "m";
         String times = sunrise != null && sunset != null ? " (sunrise " + time(sunrise) + ", sunset " + time(sunset) + ")" : "";
         if (hours < 0.1) return new Insight("daylight", "🌑", "Daylight today", "Polar night", WARNING,
                 "The sun doesn't rise today. Plan around artificial light and the cold.");

@@ -72,6 +72,14 @@ class TravelInsightsServiceTest {
     }
 
     @Test
+    void daylightRoundsUpToTheNextHour() {
+        // 8h 59m 45s used to show as "8h 60m"
+        assertEquals("9h 0m", TravelInsightsService.daylight(9 * 3600.0 - 15, null, null).value());
+        // 8h 59m 29s rounds down
+        assertEquals("8h 59m", TravelInsightsService.daylight(9 * 3600.0 - 31, null, null).value());
+    }
+
+    @Test
     void packingSuggestsWinterGearAndLayers() {
         Insight i = TravelInsightsService.packing(List.of(8.0, 12.0), List.of(-3.0, 1.0));
         assertTrue(i.advice().contains("winter coat"));
