@@ -78,10 +78,15 @@ public class GlobalExceptionHandler {
                 "Missing required parameter '" + ex.getParameterName() + "'");
     }
 
-    /** Validation on a query parameter failed, e.g. blank ?q= on /api/weather. */
+    /** Validation on a query parameter failed, e.g. blank ?q= or ?lat=200. Uses each annotation's message. */
     @ExceptionHandler(HandlerMethodValidationException.class)
     public ProblemDetail handleParamValidation(HandlerMethodValidationException ex) {
-        return problem(HttpStatus.BAD_REQUEST, "Invalid request", "Please enter a location to search for");
+        String detail = ex.getAllErrors().stream()
+                .map(e -> e.getDefaultMessage())
+                .filter(m -> m != null && !m.isBlank())
+                .distinct()
+                .collect(java.util.stream.Collectors.joining(". "));
+        return problem(HttpStatus.BAD_REQUEST, "Invalid request", detail.isEmpty() ? "Invalid request parameters" : detail);
     }
 
     // ---------- 502 Bad Gateway ----------

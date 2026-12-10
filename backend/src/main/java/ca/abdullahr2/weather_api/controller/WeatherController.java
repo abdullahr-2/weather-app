@@ -19,7 +19,7 @@ public class WeatherController {
 
     /** GET /api/weather?q=Toronto  or  /api/weather?q=43.65,-79.38 */
     @GetMapping
-    public WeatherResponse getWeather(@RequestParam @NotBlank String q) {
+    public WeatherResponse getWeather(@RequestParam @NotBlank(message = "Please enter a location to search for") String q) {
         return service.getWeather(q);
     }
 }

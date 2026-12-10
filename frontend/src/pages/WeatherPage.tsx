@@ -5,6 +5,7 @@ import ErrorBanner from '../components/ErrorBanner';
 import ForecastGrid from '../components/ForecastGrid';
 import LocationMap from '../components/LocationMap';
 import SearchBar from '../components/SearchBar';
+import TravelInsights from '../components/TravelInsights';
 import VideoList from '../components/VideoList';
 import type { WeatherResponse } from '../types/weather';
 import { getCurrentPosition } from '../utils/geolocation';
@@ -65,6 +66,12 @@ export default function WeatherPage({ onSaveRange }: Props) {
         <>
           <CurrentWeatherCard weather={weather} />
           <ForecastGrid days={weather.daily} />
+          {/* key: a new place remounts the component, resetting it to "loading". */}
+          <TravelInsights
+            key={`${weather.location.latitude},${weather.location.longitude}`}
+            latitude={weather.location.latitude}
+            longitude={weather.location.longitude}
+          />
           <LocationMap location={weather.location} />
           {/* Videos need a real place name (not raw coordinates out at sea).
               key: a new place remounts the list, resetting its loading state. */}

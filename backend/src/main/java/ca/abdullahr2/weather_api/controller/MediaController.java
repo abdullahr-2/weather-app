@@ -26,7 +26,9 @@ public class MediaController {
      * 503 if YouTube isn't configured (no API key) or is over quota.
      */
     @GetMapping("/videos")
-    public List<VideoResult> videos(@RequestParam @NotBlank @Size(max = 200) String location) {
+    public List<VideoResult> videos(@RequestParam
+            @NotBlank(message = "Please provide a location")
+            @Size(max = 200, message = "Location must be at most 200 characters") String location) {
         return youTube.search(location.trim() + " travel guide", 6);
     }
 }

@@ -6,7 +6,9 @@ import java.util.Optional;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 
+import ca.abdullahr2.weather_api.dto.AirQualityResponse;
 import ca.abdullahr2.weather_api.dto.DailyRangeResponse;
+import ca.abdullahr2.weather_api.dto.InsightsData;
 import ca.abdullahr2.weather_api.dto.ForecastResponse;
 import ca.abdullahr2.weather_api.dto.GeocodingResponse;
 
@@ -15,6 +17,7 @@ public class OpenMeteoClient {
     private final RestClient geo = RestClient.create("https://geocoding-api.open-meteo.com/v1");
     private final RestClient wx  = RestClient.create("https://api.open-meteo.com/v1");
     private final RestClient archive = RestClient.create("https://archive-api.open-meteo.com/v1");
+    private final RestClient airQuality = RestClient.create("https://air-quality-api.open-meteo.com/v1");
 
     public Optional<GeocodingResponse.Result> geocode(String name) {
         GeocodingResponse r = geo.get()
@@ -33,6 +36,28 @@ public class OpenMeteoClient {
                 .queryParam("daily", "weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max")
                 .queryParam("timezone", "auto").queryParam("forecast_days", 5).build())
             .retrieve().body(ForecastResponse.class);
+    }
+
+    /** Extra forecast fields for travel insights (UV, daylight, rain chance, wind). */
+    public InsightsData insightsData(double lat, double lon) {
+        return wx.get()
+            .uri(u -> u.path("/forecast")
+                .queryParam("latitude", lat).queryParam("longitude", lon)
+                .queryParam("current", "temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m")
+                .queryParam("daily", "uv_index_max,sunrise,sunset,daylight_duration,precipitation_probability_max,"
+                        + "temperature_2m_max,temperature_2m_min,wind_speed_10m_max")
+                .queryParam("timezone", "auto").queryParam("forecast_days", 5).build())
+            .retrieve().body(InsightsData.class);
+    }
+
+    /** Current air quality (US AQI scale) from Open-Meteo's free air-quality API. */
+    public AirQualityResponse airQuality(double lat, double lon) {
+        return airQuality.get()
+            .uri(u -> u.path("/air-quality")
+                .queryParam("latitude", lat).queryParam("longitude", lon)
+                .queryParam("current", "us_aqi,pm2_5,pm10")
+                .queryParam("timezone", "auto").build())
+            .retrieve().body(AirQualityResponse.class);
     }
 
     private static final String DAILY_RANGE_FIELDS =
