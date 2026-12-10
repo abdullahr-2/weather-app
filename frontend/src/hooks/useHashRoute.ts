@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react';
 
-export type Route = 'weather' | 'history';
+export type Route = 'weather' | 'history' | 'about';
 
 function readRoute(): Route {
-  return window.location.hash === '#/history' ? 'history' : 'weather';
+  if (window.location.hash === '#/history') return 'history';
+  if (window.location.hash === '#/about') return 'about';
+  return 'weather';
 }
 
 /**
@@ -20,7 +22,7 @@ export function useHashRoute(): [Route, (route: Route) => void] {
   }, []);
 
   function navigate(next: Route) {
-    window.location.hash = next === 'history' ? '/history' : '/';
+    window.location.hash = next === 'weather' ? '/' : `/${next}`;
     window.scrollTo({ top: 0 });
   }
 

@@ -1,11 +1,13 @@
 import { useState } from 'react';
 import { useHashRoute, type Route } from './hooks/useHashRoute';
+import AboutPage from './pages/AboutPage';
 import HistoryPage from './pages/HistoryPage';
 import WeatherPage from './pages/WeatherPage';
 
 const TABS: { route: Route; label: string }[] = [
   { route: 'weather', label: 'Weather' },
-  { route: 'history', label: 'Date ranges & history' },
+  { route: 'history', label: 'History' },
+  { route: 'about', label: 'About' },
 ];
 
 export default function App() {
@@ -23,13 +25,18 @@ export default function App() {
         <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <h1 className="text-3xl font-bold text-slate-900">Weather App</h1>
-            <p className="text-slate-600">by Abdullah</p>
+            <p className="text-slate-600">
+              by Abdullah ·{' '}
+              <a href="#/about" className="text-sky-700 hover:underline">
+                About PM Accelerator
+              </a>
+            </p>
           </div>
           <nav aria-label="Main" className="flex gap-1 rounded-xl bg-slate-200 p-1">
             {TABS.map((t) => (
               <a
                 key={t.route}
-                href={t.route === 'history' ? '#/history' : '#/'}
+                href={t.route === 'weather' ? '#/' : `#/${t.route}`}
                 aria-current={route === t.route ? 'page' : undefined}
                 className={`flex-1 rounded-lg px-4 py-2 text-center text-sm font-semibold whitespace-nowrap transition sm:flex-none ${
                   route === t.route ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900'
@@ -49,6 +56,7 @@ export default function App() {
         <div hidden={route !== 'history'}>
           <HistoryPage prefill={prefill} />
         </div>
+        {route === 'about' && <AboutPage />}
 
         <footer className="mt-4 border-t border-slate-200 pt-4 text-center text-xs text-slate-500">
           Weather data by{' '}
