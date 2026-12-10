@@ -3,6 +3,7 @@ import { deleteRequest, updateRequest } from '../api/requests';
 import type { WeatherRequestInput, WeatherRequestRecord } from '../types/requests';
 import { daysInRange, formatLongDate, formatTimestamp } from '../utils/dates';
 import { getWeatherIcon } from '../utils/weatherIcons';
+import ExportLinks from './ExportLinks';
 import RequestForm from './RequestForm';
 
 interface Props {
@@ -193,10 +194,13 @@ export default function RequestCard({ record, onUpdated, onDeleted }: Props) {
         </div>
       )}
 
-      <p className="mt-4 text-xs text-slate-400">
-        Saved {formatTimestamp(record.createdAt)}
-        {record.updatedAt !== record.createdAt && <> · Updated {formatTimestamp(record.updatedAt)}</>}
-      </p>
+      <div className="mt-4 flex flex-col gap-2 border-t border-slate-100 pt-3 sm:flex-row sm:items-center sm:justify-between">
+        <p className="text-xs text-slate-400">
+          Saved {formatTimestamp(record.createdAt)}
+          {record.updatedAt !== record.createdAt && <> · Updated {formatTimestamp(record.updatedAt)}</>}
+        </p>
+        <ExportLinks id={record.id} />
+      </div>
     </article>
   );
 }

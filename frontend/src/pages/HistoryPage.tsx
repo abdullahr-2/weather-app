@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { createRequest, listRequests } from '../api/requests';
 import ErrorBanner from '../components/ErrorBanner';
+import ExportLinks from '../components/ExportLinks';
 import RequestCard from '../components/RequestCard';
 import RequestForm from '../components/RequestForm';
 import type { WeatherRequestInput, WeatherRequestRecord } from '../types/requests';
@@ -73,18 +74,21 @@ export default function HistoryPage({ prefill }: Props) {
       </section>
 
       <section className="flex flex-col gap-4">
-        <div className="flex items-baseline justify-between">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
           <h2 className="text-xl font-semibold text-slate-800">
             Saved requests {!loading && !loadError && <span className="text-slate-400">({records.length})</span>}
           </h2>
-          <button
-            type="button"
-            onClick={handleRefresh}
-            disabled={loading}
-            className="text-sm font-semibold text-sky-700 hover:underline disabled:opacity-50"
-          >
-            ↻ Refresh
-          </button>
+          <div className="flex flex-wrap items-center gap-3">
+            {records.length > 0 && <ExportLinks label="Export all:" />}
+            <button
+              type="button"
+              onClick={handleRefresh}
+              disabled={loading}
+              className="text-sm font-semibold text-sky-700 hover:underline disabled:opacity-50"
+            >
+              ↻ Refresh
+            </button>
+          </div>
         </div>
 
         {loadError && <ErrorBanner message={loadError} onDismiss={() => setLoadError(null)} />}
