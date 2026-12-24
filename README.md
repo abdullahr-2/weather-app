@@ -1,7 +1,5 @@
 # Weather App: PM Accelerator Technical Assessment
 
-**Candidate:** Abdullah · **Role:** AI Engineer Intern
-
 **Assessments completed: both. Tech Assessment #1 (Frontend) and Tech Assessment #2 (Backend).**
 
 A full-stack weather app. Search any place (city, postal/zip code, landmark, GPS coordinates, or your current location) to get current weather, a 5-day forecast and travel insights. Look up temperatures for a date range, which are saved to a database you can view, edit, delete and export.
